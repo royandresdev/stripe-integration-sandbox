@@ -1,11 +1,11 @@
-# Arquitectura Técnica: Stripe-Integration-Sandbox
+# Arquitectura Técnica: Plantilla de Integración de Stripe
 
-Este sandbox está diseñado como un prototipo funcional (Proof of Concept - PoC) de 24 horas para validar la integración de pagos con Stripe. Su objetivo es mantener una clara **segregación de responsabilidades** (Frontend vs Backend), garantizar la **seguridad** de los datos de transacción y aplicar las mejores prácticas para evitar que las claves secretas del lado del servidor se expongan al cliente.
+Esta plantilla está diseñada como una base sólida y estructurada para integrar pasarelas de pago con Stripe de forma profesional. Su objetivo es mantener una clara **segregación de responsabilidades** (Frontend vs Backend), garantizar la **seguridad** de los datos de transacción y aplicar las mejores prácticas para evitar que las claves secretas del lado del servidor se expongan al cliente.
 
 El stack tecnológico de la aplicación incluye:
 - **Next.js** (App Router) como framework principal.
 - **TypeScript** para tipado estático y robustez.
-- **Tailwind CSS** para un diseño moderno, estético y responsive.
+- **Tailwind CSS** para un diseño moderno, estético y de alto impacto.
 - **Stripe Node SDK** en el servidor para crear y administrar PaymentIntents.
 - **Stripe React SDK** (Stripe Elements) en el cliente para capturar datos de pago de forma segura.
 
@@ -20,7 +20,7 @@ El código se organiza en `/src` con la siguiente estructura de directorios:
   /app
     /(checkout)
       /page.tsx                  # Vista principal de selección de productos y checkout
-      /success/page.tsx          # Landing de confirmación de pago exitoso
+      /success/page.tsx          # Landing de confirmación de pago exitoso (con Suspense)
       /cancel/page.tsx           # Landing de transacción cancelada o fallida
     /api/webhooks/stripe/route.ts # Route Handler para recibir y verificar webhooks de Stripe
   /components
@@ -28,10 +28,12 @@ El código se organiza en `/src` con la siguiente estructura de directorios:
       StripeProvider.tsx         # Contenedor cliente que carga y provee Stripe Elements
       CheckoutForm.tsx           # Formulario seguro que envuelve Stripe PaymentElement
       ProductCard.tsx            # Componente de presentación para los productos disponibles
+      PaymentStatus.tsx          # Componente cliente de verificación del estado del pago
     /ui
       button.tsx                 # Componente atómico de botón estilizado con Tailwind CSS
   /lib
     stripe.ts                    # Inicialización del SDK de Stripe (Service Layer)
+    products.ts                  # Catálogo estático de productos y precios
     actions.ts                   # Server Actions para procesamiento de PaymentIntents
   /types
     index.ts                     # Definición de interfaces y tipos TypeScript del proyecto
@@ -55,9 +57,9 @@ Separamos la lógica de negocio y estado (como la comunicación con Server Actio
 
 ---
 
-## 3. Estado, Datos y Variables de Entorno
+## 3. Estado, Datos y Variables de Envorno
 
-- **Estado de Servidor**: Aprovechamos los *Next.js Server Components* para la carga inicial y renderizado de la lista de productos ficticios directamente desde el servidor. No requerimos librerías de estado global (como Redux o React Query) para mantener el PoC ágil y libre de sobrecarga.
+- **Estado de Servidor**: Aprovechamos los *Next.js Server Components* para la carga inicial y renderizado de la lista de productos ficticios directamente desde el servidor. No requerimos librerías de estado global (como Redux o React Query) para mantener la plantilla ligera y libre de sobrecarga.
 - **Estado Local**: Usamos hooks estándares (`useState`, `useEffect`) para controlar el estado del formulario de pago, el producto seleccionado y los errores devueltos por la API.
 - **Caché**: Utilizamos `revalidatePath` de Next.js para invalidar el estado de la caché de la UI una vez confirmada la transacción, forzando la actualización de los estados en la interfaz si fuera necesario.
 - **Variables de Entorno**: El proyecto utiliza estrictamente el archivo `.env.local` (el cual nunca se sube a control de versiones) para alojar:
@@ -93,9 +95,9 @@ sequenceDiagram
 
 ---
 
-## 5. Notas de Escalabilidad (Post-PoC)
+## 5. Extensiones y Conexión en Proyectos Reales
 
-Si este prototipo evoluciona a un entorno de producción, se sugiere:
-1. **Middleware de Seguridad**: Incorporar Next.js Middleware para proteger las páginas privadas del usuario y evitar que usuarios no autenticados accedan a flujos de checkout específicos.
-2. **Persistencia (Base de Datos)**: Integrar **Prisma ORM** con **PostgreSQL (como Supabase)** para registrar usuarios, productos reales y guardar el estado final de las transacciones procesadas por el webhook.
-3. **Monitoreo y Observabilidad**: Implementar **Sentry** para capturar excepciones del lado del servidor y errores en la entrega de webhooks, previniendo la pérdida de datos de compra debido a problemas de red o fallos inesperados del sistema.
+Para utilizar esta plantilla en el proyecto final de un cliente, se sugiere:
+1. **Middleware de Seguridad**: Incorporar Next.js Middleware para proteger las rutas privadas del usuario y evitar que usuarios no autenticados accedan a flujos de checkout específicos.
+2. **Persistencia (Base de Datos)**: Integrar un ORM (como **Prisma ORM** o **Drizzle**) para registrar los pagos reales confirmados dentro del endpoint de Webhooks e impactar el estado del usuario en la base de datos de producción (ej: PostgreSQL/Supabase).
+3. **Monitoreo y Observabilidad**: Implementar un logger centralizado o servicios de monitoreo (como **Sentry**) para capturar excepciones del lado del servidor y errores en la verificación del Webhook, previniendo fallos desapercibidos en la red de entrega de transacciones.
